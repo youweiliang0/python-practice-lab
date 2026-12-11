@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {PRACTICE_BANK} from '../src/practiceBank.js';
+import {levelForScore,newTopicState,applyAnswer,pickQuestion} from '../src/adaptive.js';
+test('question bank has exactly four questions for each topic and difficulty',()=>{for(const t of ['variables','conditions','loops'])for(const l of [0,1,2]){const q=PRACTICE_BANK.filter(q=>q.topic===t&&q.level===l);assert.equal(q.length,4);for(const item of q){assert.equal(item.answers.length,4);assert.equal(item.misconceptions.length,4);assert.ok(item.correct>=0&&item.correct<4);assert.ok(item.reason&&item.hint)}}});
+test('diagnostic starting thresholds',()=>{assert.deepEqual([0,1,2,3,4].map(levelForScore),[0,0,1,1,2])});
+test('three correct of four unassisted answers promotes',()=>{let s=newTopicState(0);for(const [i,c] of [true,false,true,true].entries())s=applyAnswer(s,{correct:c,hintUsed:false,questionId:'q'+i});assert.equal(s.level,1);assert.equal(s.recent.length,0)});
+test('two wrong consecutive unassisted lowers level',()=>{let s=newTopicState(2);s=applyAnswer(s,{correct:false,hintUsed:false,questionId:'1'});s=applyAnswer(s,{correct:false,hintUsed:false,questionId:'2'});assert.equal(s.level,1);assert.equal(s.wrongStreak,0)});
+test('hint-assisted submissions do not affect level or streak',()=>{let s=newTopicState(1);s=applyAnswer(s,{correct:false,hintUsed:false,questionId:'1'});s=applyAnswer(s,{correct:false,hintUsed:true,questionId:'2'});assert.equal(s.wrongStreak,1);assert.equal(s.recent.length,1);s=applyAnswer(s,{correct:true,hintUsed:true,questionId:'3'});assert.equal(s.recent.length,1);assert.equal(s.level,1)});
+test('level bounds and new question selection',()=>{let s=newTopicState(2);for(let i=0;i<4;i++)s=applyAnswer(s,{correct:true,hintUsed:false,questionId:'x'+i});assert.equal(s.level,2);assert.ok(pickQuestion(PRACTICE_BANK,'loops',newTopicState(0)).id.startsWith('lb'));let b=newTopicState(0);b=applyAnswer(b,{correct:false,hintUsed:false,questionId:'y1'});b=applyAnswer(b,{correct:false,hintUsed:false,questionId:'y2'});assert.equal(b.level,0)});
